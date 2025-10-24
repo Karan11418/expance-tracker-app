@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bike Runner - Temple Run Style</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB, #98FB98);
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border: 2px solid #333;
+            background: linear-gradient(to bottom, #87CEEB 0%, #228B22 100%);
+            overflow: hidden;
+        }
+
+        #canvas {
+            display: block;
+            background: transparent;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        #score {
+            top: 10px;
+            left: 10px;
+        }
+
+        #coins {
+            top: 10px;
+            right: 10px;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+        }
+
+        #restartBtn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        #restartBtn:hover {
+            background: #45a049;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* Animations */
+        @keyframes bikeJump {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .jumping {
+            animation: bikeJump 0.6s ease-out;
+        }
+
+        @keyframes obstacleSlide {
+            from { transform: translateX(800px); }
+            to { transform: translateX(-100px); }
+        }
+
+        .obstacle {
+            animation: obstacleSlide linear infinite;
+        }
+
+        @keyframes coinSpin {
+            from { transform: rotateY(0deg); }
+            to { transform: rotateY(360deg); }
+        }
+
+        .coin {
+            animation: coinSpin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="canvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div id="score">Score: 0</div>
+            <div id="coins">Coins: 0</div>
+        </div>
+        <div id="gameOver">
+            <h2>Game Over!</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Coins Collected: <span id="finalCoins">0</span></p>
+            <button id="restartBtn" onclick="restartGame()">Restart</button>
+        </div>
+        <div id="instructions">
+            Controls: A/D or ←/→ to move left/right, SPACE or W to jump
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScore = document.getElementById('finalScore');
+        const finalCoins = document.getElementById('finalCoins');
+
+        // Game variables
+        let score = 0;
+        let coins = 0;
+        let gameSpeed = 2;
+        let gameRunning = true;
+
+        // Player (Bike)
+        const bike = {
+            x: 100,
+            y: 400,
+            width: 50,
+            height: 80,
+            dy: 0,
+            gravity: 0.5,
+            jumpPower: -12,
+            grounded: true,
+            lane: 1 // 0: left, 1: center, 2: right
+        };
+
+        const lanes = [150, 350, 550]; // X positions for lanes
+
+        // Obstacles and coins arrays
+        let obstacles = [];
+        let coinsArray = [];
+
+        // Input handling
+        const keys = {};
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ' || e.key === 'w' || e.key === 'W') {
+                e.preventDefault();
+                if (bike.grounded) {
+                    bike.dy = bike.jumpPower;
+                    bike.grounded = false;
+                }
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Lane change
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'a' || e.key === 'ArrowLeft') {
+                if (bike.lane > 0) bike.lane--;
+            } else if (e.key === 'd' || e.key === 'ArrowRight') {
+                if (bike.lane < 2) bike.lane++;
+            }
+        });
+
+        // Generate obstacles and coins
+        function generateObstacle() {
+            if (Math.random() < 0.02) { // 2% chance per frame
+                const lane = Math.floor(Math.random() * 3);
+                obstacles.push({
+                    x: 800,
+                    y: 480,
+                    width: 100,
+                    height: 120,
+                    lane: lane
+                });
+            }
+        }
+
+        function generateCoin() {
+            if (Math.random() < 0.015) {
+                const lane = Math.floor(Math.random() * 3);
+                coinsArray.push({
+                    x: 800,
+                    y: Math.random() * 300 + 200,
+                    width: 20,
+                    height: 20,
+                    lane: lane,
+                    collected: false
+                });
+            }
+        }
+
+        // Collision detection
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Update game
+        function update() {
+            if (!gameRunning) return;
+
+            // Update bike position
+            bike.x = lanes[bike.lane];
+            bike.y += bike.dy;
+            bike.dy += bike.gravity;
+
+            if (bike.y >= 400) {
+                bike.y = 400;
+                bike.dy = 0;
+                bike.grounded = true;
+            }
+
+            // Generate elements
+            generateObstacle();
+            generateCoin();
+
+            // Update obstacles
+            obstacles.forEach((obs, index) => {
+                obs.x -= gameSpeed;
+
+                // Collision with bike
+                const bikeRect = { x: bike.x, y: bike.y, width: bike.width, height: bike.height };
+                const obsRect = { x: obs.x, y: obs.y, width: obs.width, height: obs.height };
+                if (checkCollision(bikeRect, obsRect)) {
+                    gameOver();
+                }
+
+                // Remove off-screen
+                if (obs.x < -100) {
+                    obstacles.splice(index, 1);
+                    score += 10;
+                }
+            });
+
+            // Update coins
+            coinsArray.forEach((coin, index) => {
+                coin.x -= gameSpeed;
+
+                // Collision with bike
+                const bikeRect = { x: bike.x, y: bike.y, width: bike.width, height: bike.height };
+                const coinRect = { x: coin.x, y: coin.y, width: coin.width, height: coin.height };
+                if (checkCollision(bikeRect, coinRect) && !coin.collected) {
+                    coin.collected = true;
+                    coins++;
+                }
+
+                // Remove off-screen
+                if (coin.x < -50) {
+                    coinsArray.splice(index, 1);
+                }
+            });
+
+            // Increase speed and score
+            score += 0.1;
+            gameSpeed += 0.001;
+
+            // Update UI
+            document.getElementById('score').textContent = `Score: ${Math.floor(score)}`;
+            document.getElementById('coins').textContent = `Coins: ${coins}`;
+
+            requestAnimationFrame(update);
+        }
+
+        // Draw functions
+        function drawBackground() {
+            // Sky
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, 300);
+
+            // Ground
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, 300, canvas.width, canvas.height);
+
+            // Road lanes
+            ctx.strokeStyle = '#FFF';
+            ctx.lineWidth = 5;
+            for (let i = 1; i < 3; i++) {
+                ctx.beginPath();
+                ctx.setLineDash([20, 20]);
+                ctx.moveTo(lanes[i], 300);
+                ctx.lineTo(lanes[i], canvas.height);
+                ctx.stroke();
+            }
+        }
+
+        function drawBike() {
+            ctx.fillStyle = '#FF4500'; // Bike body
+            ctx.fillRect(bike.x, bike.y, bike.width, bike.height);
+
+            // Wheels
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(bike.x + 15, bike.y + 70, 15, 0, Math.PI * 2);
+            ctx.arc(bike.x + 35, bike.y + 70, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (!bike.grounded) {
+                document.getElementById('gameContainer').classList.add('jumping');
+            } else {
+                document.getElementById('gameContainer').classList.remove('jumping');
+            }
+        }
+
+        function drawObstacles() {
+            obstacles.forEach(obs => {
+                ctx.fillStyle = '#8B4513'; // Barrier color
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            });
+        }
+
+        function drawCoins() {
+            coinsArray.forEach(coin => {
+                if (!coin.collected) {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(coin.x + 10, coin.y + 10, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground();
+            drawObstacles();
+            drawCoins();
+            drawBike();
+        }
+
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            finalScore.textContent = Math.floor(score);
+            finalCoins.textContent = coins;
+            gameOverScreen.style.display = 'block';
+        }
+
+        function restartGame() {
+            score = 0;
+            coins = 0;
+            gameSpeed = 2;
+            obstacles = [];
+            coinsArray = [];
+            bike.lane = 1;
+            bike.y = 400;
+            bike.dy = 0;
+            bike.grounded = true;
+            gameRunning = true;
+            gameOverScreen.style.display = 'none';
+            update();
+        }
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>

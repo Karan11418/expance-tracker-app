@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghotala - Expense Tracker</title>
+    <style>
+        :root {
+            --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+            --primary-color: #4a249d;
+            --success-color: #2ecc71;
+            --danger-color: #c0392b;
+            --warning-color: #f39c12;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(174.2deg, rgba(255, 244, 228, 1) 7.1%, rgba(240, 246, 238, 1) 67.4%);
+            min-height: 100vh;
+            margin: 0;
+            font-family: "Lato", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: #fff;
+            text-align: center;
+            width: 100%;
+            padding: 20px;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            box-shadow: var(--box-shadow);
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 350px;
+            background: white;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: var(--box-shadow);
+            animation: fadeInUp 1s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            letter-spacing: 1px;
+            margin: 0;
+            color: var(--primary-color);
+            transition: color 0.3s ease;
+        }
+
+        h1.positive { color: var(--success-color); }
+        h1.negative { color: var(--danger-color); }
+
+        h3 {
+            border-bottom: 1px solid #bbb;
+            padding-bottom: 10px;
+            margin: 40px 0 10px;
+            color: var(--primary-color);
+        }
+
+        h4 {
+            margin: 0;
+            text-transform: uppercase;
+            color: var(--primary-color);
+        }
+
+        .inc-exp-container {
+            background-color: #f7f7f7;
+            border-radius: 10px;
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .inc-exp-container > div {
+            flex: 1;
+            text-align: center;
+        }
+
+        .inc-exp-container > div:first-of-type {
+            border-right: 1px solid #dedede;
+        }
+
+        .money {
+            font-size: 20px;
+            letter-spacing: 1px;
+            margin: 5px 0;
+            transition: transform 0.3s ease;
+        }
+
+        .money:hover {
+            transform: scale(1.05);
+        }
+
+        .money.plus {
+            color: var(--success-color);
+        }
+
+        .money.minus {
+            color: var(--danger-color);
+        }
+
+        label {
+            display: inline-block;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            border: 1px solid #dedede;
+            border-radius: 5px;
+            display: block;
+            font-size: 16px;
+            padding: 10px;
+            width: 100%;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 5px rgba(74, 36, 157, 0.3);
+        }
+
+        .btn {
+            cursor: pointer;
+            background-color: var(--primary-color);
+            color: #fff;
+            box-shadow: var(--box-shadow);
+            border: 0;
+            display: block;
+            font-size: 16px;
+            margin: 10px 0 30px;
+            padding: 15px;
+            width: 100%;
+            border-radius: 5px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: #3b1a7d;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .list {
+            list-style-type: none;
+            padding: 0;
+            margin-bottom: 40px;
+        }
+
+        .list li {
+            background-color: #fff;
+            box-shadow: var(--box-shadow);
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .list li:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .list li.plus {
+            border-right: 5px solid var(--success-color);
+        }
+
+        .list li.minus {
+            border-right: 5px solid var(--danger-color);
+        }
+
+        .delete-btn {
+            cursor: pointer;
+            background-color: var(--danger-color);
+            border: 0;
+            color: #fff;
+            font-size: 20px;
+            line-height: 20px;
+            padding: 2px 5px;
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translate(-100%, -50%);
+            opacity: 0;
+            transition: opacity 0.3s ease, background-color 0.3s ease;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background-color: #a93226;
+            opacity: 1;
+        }
+
+        .list li:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:focus {
+            outline: 0;
+        }
+
+        /* New Features Styles */
+        .chart-container {
+            background: #f7f7f7;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .chart-bar {
+            display: inline-block;
+            margin: 0 10px;
+            background: var(--success-color);
+            height: 40px;
+            width: 50px;
+            border-radius: 5px 5px 0 0;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .chart-bar.expense {
+            background: var(--danger-color);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #dedede;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .edit-btn {
+            background: var(--warning-color);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            margin-left: 5px;
+            transition: background 0.3s ease;
+        }
+
+        .edit-btn:hover {
+            background: #e67e22;
+        }
+
+        .category-select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #dedede;
+            border-radius: 5px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                margin: 10px auto;
+            }
+
+            .inc-exp-container {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .inc-exp-container > div:first-of-type {
+                border-right: none;
+                border-bottom: 1px solid #dedede;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h2>Ghotala - Smart Expense Tracker</h2>
+    </header>
+    <div class="container">
+        <h4>Your Balance</h4>
+        <h1 id="balance">$0.00</h1>
+        <div class="inc-exp-container">
+            <div>
+                <h4>Income</h4>
+                <p id="money-plus" class="money plus">+$0.00</p>
+            </div>
+            <div>
+                <h4>Expense</h4>
+                <p id="money-minus" class="money minus">-$0.00</p>
+            </div>
+        </div>
+
+        <!-- New Feature: Simple Chart -->
+        <div class="chart-container">
+            <h3>Quick Overview</h3>
+            <div style="display: flex; justify-content: space-around; align-items: end; height: 60px;">
+                <div class="chart-bar" id="income-bar" style="width: 50px; height: 40px;"></div>
+                <div class="chart-bar expense" id="expense-bar" style="width: 50px; height: 20px;"></div>
+            </div>
+            <p>Income vs Expense Bar (Animated)</p>
+        </div>
+
+        <h3>Transaction History</h3>
+        <!-- New Feature: Search -->
+        <input type="text" class="search-box" id="searchInput" placeholder="Search transactions..." onkeyup="filterTransactions()">
+
+        <ul id="list" class="list"></ul>
+
+        <h3>Add New Transaction</h3>
+        <form id="form">
+            <div class="form-control">
+                <label for="text">Name</label>
+                <input type="text" id="text" placeholder="Enter Name of transaction">
+            </div>
+            <!-- New Feature: Category -->
+            <div class="form-control">
+                <label for="category">Category</label>
+                <select id="category" class="category-select">
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Salary">Salary</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-control">
+                <label for="amount">Amount</label>
+                <input type="number" id="amount" placeholder="Enter amount (positive for income, negative for expense)" step="0.01">
+            </div>
+            <button class="btn">Add Transaction</button>
+        </form>
+    </div>
+
+    <script>
+        // DOM Elements
+        const balance = document.getElementById("balance");
+        const money_plus = document.getElementById("money-plus");
+        const money_minus = document.getElementById("money-minus");
+        const list = document.getElementById("list");
+        const form = document.getElementById("form");
+        const text = document.getElementById("text");
+        const amount = document.getElementById("amount");
+        const category = document.getElementById("category");
+        const searchInput = document.getElementById("searchInput");
+        const incomeBar = document.getElementById("income-bar");
+        const expenseBar = document.getElementById("expense-bar");
+
+        // Initialize transactions from localStorage
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+        // Event Listeners
+        form.addEventListener('submit', addTransaction);
+
+        // Functions
+        function addTransaction(e) {
+            e.preventDefault();
+            const transactionText = text.value.trim();
+            const transactionAmount = parseFloat(amount.value);
+            const transactionCategory = category.value;
+
+            if (transactionText === '' || isNaN(transactionAmount)) {
+                alert('Please add a valid text and amount');
+                return;
+            }
+
+            const transaction = {
+                id: generateID(),
+                text: transactionText,
+                amount: transactionAmount,
+                category: transactionCategory
+            };
+
+            transactions.unshift(transaction); // Add to beginning for latest first
+
+            addTransactionDOM(transaction);
+            updateValues();
+            updateChart();
+            persistData();
+
+            text.value = '';
+            amount.value = '';
+        }
+
+        function generateID() {
+            return Math.floor(Math.random() * 100000000);
+        }
+
+        function addTransactionDOM(transaction) {
+            const sign = transaction.amount < 0 ? '-' : '+';
+            const item = document.createElement('li');
+
+            // Add class based on amount
+            item.classList.add(transaction.amount < 0 ? 'minus' : 'plus');
+
+            item.innerHTML = `
+                <span>${transaction.text} (${transaction.category})</span>
+                <span>${sign}$${Math.abs(transaction.amount).toFixed(2)}</span>
+                <button class="delete-btn" onclick="removeTransaction(${transaction.id})">x</button>
+                <button class="edit-btn" onclick="editTransaction(${transaction.id})">Edit</button>
+            `;
+
+            // Animate addition
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(-20px)';
+            list.insertBefore(item, list.firstChild); // Add to top
+            setTimeout(() => {
+                item.style.transition = 'all 0.5s ease';
+                item.style.opacity = '1';
+                item.style.transform = 'translateX(0)';
+            }, 10);
+        }
+
+        function updateValues() {
+            const amounts = transactions.map(transaction => transaction.amount);
+            const total = amounts.reduce((acc, item) => (acc += item), 0).toFixed(2);
+            const income = amounts
+                .filter(item => item > 0)
+                .reduce((acc, item) => (acc += item), 0).toFixed(2);
+            const expense = (
+                amounts
+                    .filter(item => item < 0)
+                    .reduce((acc, item) => (acc += item), 0) * -1
+            ).toFixed(2);
+
+            balance.innerText = `$${total}`;
+            money_plus.innerText = `+$${income}`;
+            money_minus.innerText = `-$${expense}`;
+
+            // Animate balance color change
+            balance.classList.remove('positive', 'negative');
+            if (parseFloat(total) >= 0) {
+                balance.classList.add('positive');
+            } else {
+                balance.classList.add('negative');
+            }
+
+            // Animate numbers
+            balance.style.transform = 'scale(1.1)';
+            setTimeout(() => balance.style.transform = 'scale(1)', 200);
+        }
+
+        function updateChart() {
+            const income = transactions
+                .filter(t => t.amount > 0)
+                .reduce((acc, t) => acc + t.amount, 0);
+            const expense = Math.abs(transactions
+                .filter(t => t.amount < 0)
+                .reduce((acc, t) => acc + t.amount, 0));
+
+            // Animate bars
+            incomeBar.style.width = `${Math.min(income / 100, 200)}px`;
+            expenseBar.style.width = `${Math.min(expense / 100, 200)}px`;
+            incomeBar.style.transition = 'width 0.8s ease';
+            expenseBar.style.transition = 'width 0.8s ease';
+        }
+
+        function removeTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(transaction => transaction.id !== id);
+                init();
+                persistData();
+            }
+        }
+
+        function editTransaction(id) {
+            const transaction = transactions.find(t => t.id === id);
+            if (!transaction) return;
+
+            const newText = prompt('Edit name:', transaction.text);
+            const newAmount = prompt('Edit amount:', transaction.amount);
+            const newCategory = prompt('Edit category:', transaction.category);
+
+            if (newText !== null && newAmount !== null && newCategory !== null) {
+                if (newText.trim() !== '' && !isNaN(parseFloat(newAmount))) {
+                    transaction.text = newText.trim();
+                    transaction.amount = parseFloat(newAmount);
+                    transaction.category = newCategory;
+                    init();
+                    persistData();
+                    alert('Transaction updated!');
+                } else {
+                    alert('Invalid input!');
+                }
+            }
+        }
+
+        function filterTransactions() {
+            const filter = searchInput.value.toLowerCase();
+            const filteredList = transactions.filter(t => 
+                t.text.toLowerCase().includes(filter) || 
+                t.category.toLowerCase().includes(filter)
+            );
+            list.innerHTML = '';
+            filteredList.forEach(addTransactionDOM);
+        }
+
+        function persistData() {
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function init() {
+            list.innerHTML = '';
+            transactions.forEach(addTransactionDOM);
+            updateValues();
+            updateChart();
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
